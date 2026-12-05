@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Studiare con l'AI</title>
+<!--
+  Strumento AI per lo studio. Uso:  studio.html?a=<attività>&m=<modo>
+    a = attività definita nel Worker (file attivita.js), es. corona
+    m = riassumi | interrogami   (senza m: si sceglie il modo sulla pagina)
+  Testi e prompt stanno nel Worker: questa pagina li riceve e mostra solo la conversazione.
+  Non salva nulla: ricaricando la pagina si ricomincia.
+-->
+<style>
+  :root{--rosso:#E3141C;--rosso-scuro:#C40000;--blu:#1F4E79;--testo:#1A1A1A;--tenue:#6B6B6B;--bordo:#D5D8DC;--grigio:#ECEEF1;--giallo:#FBF3B4;
+    --sans:"Arial","Helvetica Neue",Helvetica,sans-serif;--serif:Georgia,"Times New Roman",serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--sans);color:var(--testo);background:#F6F7F9;display:flex;flex-direction:column}
+  .testata{background:var(--rosso);color:#fff;padding:10px 14px;flex:none}
+  .testata .t{font-weight:700;font-size:17px}
+  .testata .m{font-size:13px;opacity:.9;margin-top:2px}
+  .corpo{flex:1;overflow-y:auto;padding:12px 14px 6px;max-width:720px;width:100%;margin:0 auto}
+  details.testo{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+  details.testo summary{cursor:pointer;font-weight:700;color:var(--blu)}
+  details.testo .brano{font-family:var(--serif);font-size:17px;line-height:1.55;margin-top:8px}
+  details.testo .brano p{margin:0 0 10px}
+  .spieg{font-size:15px;color:var(--tenue);margin:0 0 12px;line-height:1.4}
+  .msg{max-width:88%;padding:10px 14px;border-radius:14px;margin:0 0 10px;font-size:17px;line-height:1.45;white-space:normal;word-wrap:break-word}
+  .msg.tutor{background:#fff;border:1px solid var(--bordo);border-bottom-left-radius:4px}
+  .msg.studente{background:var(--blu);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+  .msg.attesa{color:var(--tenue);font-style:italic;background:transparent;border:none}
+  .msg.errore{background:#FBEDEE;color:var(--rosso-scuro);border:1px solid #F3C4C6}
+  .msg.errore button{margin-left:8px}
+  .fine{font-size:15px;color:var(--tenue);text-align:center;margin:8px 0 14px}
+  .grande{display:block;width:100%;font:inherit;font-weight:700;font-size:19px;padding:16px;border-radius:12px;border:none;background:var(--blu);color:#fff;cursor:pointer;margin:6px 0 14px}
+  .grande:disabled{background:#9AA7B4}
+  .scelta{display:grid;gap:10px;margin-top:10px}
+  .piede{flex:none;border-top:1px solid var(--bordo);background:#fff;padding:8px 10px}
+  .piede form{display:flex;gap:8px;max-width:720px;margin:0 auto}
+  .piede textarea{flex:1;font:inherit;font-size:17px;padding:10px 12px;border:2px solid var(--bordo);border-radius:10px;resize:none;height:52px}
+  .piede button{font:inherit;font-weight:700;font-size:16px;padding:0 16px;border-radius:10px;border:none;background:var(--blu);color:#fff;cursor:pointer}
+  .piede button:disabled,.piede textarea:disabled{opacity:.55}
+  button.piccolo{font:inherit;font-size:14px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:#fff;color:inherit;cursor:pointer}
+  .nascosto{display:none!important}
+</style>
+</head>
+<body>
+<div class="testata"><div class="t">Studiare con l’AI</div><div class="m">Caricamento…</div></div>
+<div class="corpo" id="corpo"></div>
+<div class="piede nascosto" id="piede">
+  <form id="modulo"><textarea id="scrivi" maxlength="500" placeholder="Scrivi la tua risposta…"></textarea><button type="submit" id="invia">Invia</button></form>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  // Indirizzo del Worker su Cloudflare (da aggiornare dopo la pubblicazione del Worker).
+  var WORKER = 'https://studio-ai.fbaldassarre.workers.dev';
+
+  var q = new URLSearchParams(location.search);
+  var ID = (q.get('a') || '').replace(/[^a-z0-9_-]/gi, '');
+  var MODO = q.get('m') || '';
+  if (q.get('w')) WORKER = q.get('w'); // solo per prove in locale
+  var corpo = document.getElementById('corpo'), piede = document.getElementById('piede');
+  var scrivi = document.getElementById('scrivi'), invia = document.getElementById('invia');
+  var testata = document.querySelector('.testata');
+  var messaggi = [];    // conversazione: {ruolo:'studente'|'tutor', testo}
+  var occupato = false;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // il modello a volte usa il grassetto markdown: lo rendiamo, il resto resta testo semplice
+  function formatta(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function scorri() { corpo.scrollTop = corpo.scrollHeight; }
+
+  function chiama(percorso, dati) {
+    var opz = dati ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dati) } : {};
+    return fetch(WORKER + percorso, opz).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.errore || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+
+  function errore(testo, riprova) {
+    var e = el('div', 'msg errore', esc(testo) + ' ');
+    if (riprova) { var b = el('button', 'piccolo', 'Riprova'); b.type = 'button'; b.onclick = function () { e.remove(); riprova(); }; e.appendChild(b); }
+    corpo.appendChild(e); scorri();
+  }
+
+  // ---------------------------------------------------------------- avvio
+  if (!ID) { testata.querySelector('.m').textContent = ''; corpo.appendChild(el('p', 'spieg', 'Manca l’attività nell’indirizzo (?a=...).')); return; }
+  chiama('/attivita/' + ID).then(function (att) {
+    testata.querySelector('.t').textContent = att.titolo;
+    var det = el('details', 'testo');
+    det.innerHTML = '<summary>Il testo</summary><div class="brano">' + att.testo.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
+    corpo.appendChild(det);
+    if (!att.modi[MODO]) return sceltaModo(att);
+    avviaModo(att, MODO);
+  }).catch(function (e) {
+    testata.querySelector('.m').textContent = '';
+    errore('Non riesco a collegarmi allo strumento: ' + e.message, function () { location.reload(); });
+  });
+
+  function sceltaModo(att) {
+    testata.querySelector('.m').textContent = 'Scegli come usare l’AI';
+    var s = el('div', 'scelta');
+    Object.keys(att.modi).forEach(function (k) {
+      var b = el('button', 'grande', esc(att.modi[k].etichetta)); b.type = 'button';
+      b.onclick = function () { var u = new URL(location.href); u.searchParams.set('m', k); location.href = u.toString(); };
+      s.appendChild(b);
+    });
+    corpo.appendChild(s);
+  }
+
+  function avviaModo(att, k) {
+    var modo = att.modi[k];
+    testata.querySelector('.m').textContent = 'Modalità: ' + modo.etichetta;
+    if (modo.spiegazione) corpo.appendChild(el('p', 'spieg', esc(modo.spiegazione)));
+
+    if (modo.pulsante) {
+      // modo a pulsante unico (riassumi): una richiesta, una risposta
+      var b = el('button', 'grande', esc(modo.pulsante)); b.type = 'button';
+      corpo.appendChild(b);
+      var vai = function () {
+        b.disabled = true;
+        var att1 = el('div', 'msg attesa', 'L’AI sta scrivendo…'); corpo.appendChild(att1); scorri();
+        chiama('/chat', { attivita: ID, modo: k, messaggi: [] }).then(function (j) {
+          att1.remove(); corpo.appendChild(el('div', 'msg tutor', formatta(j.testo)));
+          b.textContent = 'Fatto'; scorri();
+        }).catch(function (e) { att1.remove(); b.disabled = false; errore('Non è arrivata la risposta: ' + e.message, vai); });
+      };
+      b.onclick = vai;
+      return;
+    }
+
+    // conversazione (interrogami): se il tutor parla per primo, si parte subito
+    piede.classList.remove('nascosto');
+    document.getElementById('modulo').onsubmit = function (ev) {
+      ev.preventDefault();
+      var t = scrivi.value.trim();
+      if (!t || occupato) return;
+      messaggi.push({ ruolo: 'studente', testo: t });
+      corpo.appendChild(el('div', 'msg studente', formatta(t)));
+      scrivi.value = '';
+      turno(k);
+    };
+    scrivi.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('modulo').requestSubmit ? document.getElementById('modulo').requestSubmit() : invia.click(); } };
+    if (modo.avvio) turno(k); else scrivi.focus();
+  }
+
+  function turno(k) {
+    occupato = true; scrivi.disabled = true; invia.disabled = true;
+    var att1 = el('div', 'msg attesa', 'L’AI sta scrivendo…'); corpo.appendChild(att1); scorri();
+    chiama('/chat', { attivita: ID, modo: k, messaggi: messaggi }).then(function (j) {
+      att1.remove();
+      messaggi.push({ ruolo: 'tutor', testo: j.testo });
+      corpo.appendChild(el('div', 'msg tutor', formatta(j.testo)));
+      occupato = false;
+      if (j.fine) {
+        corpo.appendChild(el('div', 'fine', 'Fine. Guarda la proiezione.'));
+        piede.classList.add('nascosto');
+      } else { scrivi.disabled = false; invia.disabled = false; scrivi.focus(); }
+      scorri();
+    }).catch(function (e) {
+      att1.remove(); occupato = false; scrivi.disabled = false; invia.disabled = false;
+      errore('Non è arrivata la risposta: ' + e.message, function () { turno(k); });
+    });
+  }
+})();
+</script>
+</body>
+</html>

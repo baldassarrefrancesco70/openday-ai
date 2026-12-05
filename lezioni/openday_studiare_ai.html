@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come NON studiare con l'AI</title>
+<!-- tipologia «openday»: la lezione NON compare nel portale (lo script dell'indice prende solo «lezione» e «quiz»).
+     Si apre con il link diretto: .../lezioni/openday_studiare_ai.html -->
+<meta name="portale:titolo" content="Come NON studiare con l'AI">
+<meta name="portale:materia" content="altro">
+<meta name="portale:tipologia" content="openday">
+<meta name="portale:descrizione" content="Laboratorio per l'open day (terza media e genitori): come funziona un LLM, l'AI che fa i compiti, due usi a confronto, l'epistemia, che cosa fa la scuola.">
+<link rel="stylesheet" href="../lib/aula.v1.css">
+<style>
+  /* ---- slide ---- */
+  .od{font-size:31px;line-height:1.34;height:100%;display:flex;flex-direction:column;justify-content:center}
+  .od .occhiello{font-size:19px;font-weight:700;letter-spacing:1px;color:var(--rosso-scuro);text-transform:uppercase;margin:0 0 14px}
+  .od .grande{font-family:var(--serif);font-size:52px;line-height:1.22;font-weight:700;margin:0 0 24px}
+  .od .medio{font-size:36px;line-height:1.3;margin:0 0 18px}
+  .od b.r{color:var(--rosso-scuro)}
+  .od .frase{font-family:var(--serif);font-style:italic;font-size:42px;line-height:1.3;color:var(--rosso-scuro);margin-top:26px}
+  .od .piccolo{font-size:20px;color:var(--tenue);margin-top:14px;line-height:1.35}
+  .od .righe{display:grid;gap:16px}
+  .od .bx{background:var(--grigio);border-radius:14px;padding:18px 24px;line-height:1.28}
+  .od .bx.gl{background:var(--giallo)}.od .bx.vd{background:var(--verde)}.od .bx.az{background:#E6EDF4}
+  .od .bx.rs{background:var(--rosso-scuro);color:#fff}
+  .od .bx .k{font-size:19px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--tenue);margin-bottom:6px}
+  .od .bx.rs .k{color:#FFD3D4}
+  .od .col2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+  .od .col3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
+  .tok{display:flex;flex-wrap:wrap;gap:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:40px;margin:10px 0 6px}
+  .tok span{padding:6px 10px;border-radius:8px}
+  .tok span:nth-child(5n+1){background:#FDE2E3}.tok span:nth-child(5n+2){background:#DDE8F3}.tok span:nth-child(5n+3){background:#DCE8CC}
+  .tok span:nth-child(5n+4){background:#FDF0D5}.tok span:nth-child(5n+5){background:#E9DDF3}
+  .lista-quiz{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:27px;line-height:1.55;background:#23262D;color:#E8E8E8;border-radius:14px;padding:18px 26px}
+  .lista-quiz .u{color:#9AA0A6}.lista-quiz .m{color:#FFB3B5}
+  .prompt{font-size:27px;line-height:1.3;background:#fff;border:2px solid var(--bordo);border-left:8px solid var(--blu);border-radius:10px;padding:12px 18px}
+  .qr-ai{display:flex;gap:40px;align-items:center}
+  .qr-ai svg{width:300px;height:300px}
+  .att-consegna{padding-right:170px}
+
+  /* ---- componente «nuvola» (definito sotto, non in aula.v1.js) ---- */
+  .nv-barra-comandi{display:flex;gap:12px;align-items:center;margin:0 0 10px;font-size:20px}
+  .nv-barra-comandi button{font:inherit;font-size:20px;padding:6px 16px;border-radius:8px;border:2px solid var(--bordo);background:#fff;cursor:pointer;color:var(--testo)}
+  .nv-barra-comandi button.attivo{border-color:var(--blu);background:#E8F0F8;font-weight:700}
+  .nv-barra-comandi button.pesca{margin-left:auto;background:var(--blu);color:#fff;border-color:var(--blu);font-weight:700}
+  .nv-barra-comandi .nasc{color:var(--tenue);cursor:pointer;text-decoration:underline}
+  .nv-nuvola{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:6px 26px;min-height:470px;padding:10px 20px}
+  .nv-nuvola span{font-weight:700;line-height:1.05;cursor:pointer;transition:transform .2s}
+  .nv-nuvola span.pescata,.barra.pescata>div:first-child{outline:5px solid var(--rosso);outline-offset:6px;border-radius:6px}
+  .nv-pescata{font-size:26px;margin-top:8px;color:var(--rosso-scuro);font-weight:700}
+  .barra.nv-cliccabile>div:first-child{cursor:pointer}
+</style>
+</head>
+<body>
+<script src="../lib/vendor/qrcode.js"></script>
+<script src="../lib/aula.v1.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var DB_URL = 'https://laboratorio-vico-default-rtdb.europe-west1.firebasedatabase.app';
+  var TITOLO = 'Come NON studiare con l’AI';
+  // Pagina dello strumento AI (stesso sito GitHub Pages). Il testo e i prompt stanno nel Worker.
+  var AI = '../ai/studio.html?a=corona';
+
+  // ================================================================ componente «nuvola»
+  // att: {tipo:'nuvola', domanda, max:30, vista:'nuvola'|'barre'}
+  // risposta: {testo, t}. Proiezione: nuvola di parole o istogramma degli stessi dati (pulsante),
+  // «Pesca una parola» = estrazione con probabilità proporzionale ai voti (slide sulla temperatura).
+  // Le risposte sono uniformate (minuscole, articoli tolti); le parole della lista BLOCCATE non compaiono;
+  // un tocco su una parola la nasconde (solo su questo computer, come il muro della risposta breve).
+  var BLOCCATE = ['cazz', 'minchi', 'merd', 'stronz', 'troi', 'puttan', 'fancul', 'coglion', 'culo', 'figa', 'porcodio', 'porco dio',
+    'dio porco', 'diocan', 'dio cane', 'madonn', 'negr', 'froci', 'ricchion', 'zoccol', 'bastard', 'porno', 'tette', 'tettona', 'pene', 'vagin', 'sesso', 'scopa'];
+  var ARTICOLI = /^(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|sul|sullo|sulla|sui|sugli|sulle)\s+/;
+  function normalizza(s) {
+    s = String(s || '').toLowerCase().trim().replace(/[’`´]/g, "'");
+    s = s.replace(/[^a-z0-9àèéìíòóùú' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    s = s.replace(/^(l|un|dell|all|sull|nell|dall)'\s*/, '');
+    var prima;
+    do { prima = s; s = s.replace(ARTICOLI, ''); } while (s !== prima);
+    return s.replace(/'/g, '').trim();
+  }
+  function bloccata(k) { var c = k.replace(/\s+/g, ''); return BLOCCATE.some(function (b) { return c.indexOf(b.replace(/\s+/g, '')) >= 0; }); }
+  function leggiLS(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function scriviLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* niente */ } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var COLORI = ['var(--c1)', 'var(--c0)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
+  var pescate = {}; // parola estratta per attività (solo su questo computer, si perde ricaricando)
+
+  Aula.componenti.nuvola = {
+    proiezione: function (box, att, dati, ctx) {
+      var self = Aula.componenti.nuvola;
+      var chiaveN = 'aula:nascoste:' + ctx.sessione + ':' + att.id, chiaveV = 'aula:vista:' + att.id;
+      var nasc = leggiLS(chiaveN, {}), vista = leggiLS(chiaveV, att.vista || 'nuvola');
+      var conti = {}, nNasc = 0;
+      Object.keys(dati || {}).forEach(function (c) {
+        var v = dati[c]; if (!v || typeof v.testo !== 'string') return;
+        var k = normalizza(v.testo); if (!k || bloccata(k)) return;
+        if (!conti[k]) conti[k] = { k: k, n: 0 };
+        conti[k].n++;
+      });
+      var voci = Object.keys(conti).map(function (k) { return conti[k]; })
+        .filter(function (x) { if (nasc[x.k]) { nNasc++; return false; } return true; })
+        .sort(function (a, b) { return b.n - a.n || a.k.localeCompare(b.k); });
+      var tot = voci.reduce(function (s, x) { return s + x.n; }, 0);
+      var ridisegna = function () { self.proiezione(box, att, dati, ctx); };
+      var nascondi = function (k) { var s = leggiLS(chiaveN, {}); s[k] = 1; scriviLS(chiaveN, s); if (pescate[att.id] === k) delete pescate[att.id]; ridisegna(); };
+
+      box.innerHTML = '';
+      var bar = document.createElement('div'); bar.className = 'nv-barra-comandi';
+      bar.innerHTML = '<button type="button" data-v="nuvola">Nuvola</button><button type="button" data-v="barre">Barre</button>' +
+        (nNasc ? '<span class="nasc">' + nNasc + (nNasc === 1 ? ' nascosta' : ' nascoste') + ' · mostra</span>' : '') +
+        (voci.length ? '<button type="button" class="pesca">Pesca una parola</button>' : '');
+      bar.querySelectorAll('[data-v]').forEach(function (b) {
+        if (b.getAttribute('data-v') === vista) b.classList.add('attivo');
+        b.onclick = function () { scriviLS(chiaveV, b.getAttribute('data-v')); ridisegna(); };
+      });
+      var m = bar.querySelector('.nasc'); if (m) m.onclick = function () { scriviLS(chiaveN, {}); ridisegna(); };
+      var p = bar.querySelector('.pesca');
+      if (p) p.onclick = function () {
+        var r = Math.random() * tot, acc = 0;
+        for (var i = 0; i < voci.length; i++) { acc += voci[i].n; if (r < acc) { pescate[att.id] = voci[i].k; break; } }
+        ridisegna();
+      };
+      box.appendChild(bar);
+
+      if (!voci.length) { var v0 = document.createElement('div'); v0.className = 'vuoto'; v0.textContent = 'Ancora nessuna risposta.'; box.appendChild(v0); }
+      else if (vista === 'barre') {
+        var wrap = document.createElement('div'); wrap.className = 'barre'; wrap.style.gap = '10px';
+        var mostrate = voci.slice(0, 10), resto = voci.slice(10).reduce(function (s, x) { return s + x.n; }, 0);
+        var maxN = voci[0].n;
+        mostrate.forEach(function (x) {
+          var pc = Math.round(100 * x.n / tot);
+          var r = document.createElement('div'); r.className = 'barra nv-cliccabile' + (pescate[att.id] === x.k ? ' pescata' : '');
+          r.style.fontSize = '25px';
+          r.innerHTML = '<div>' + esc(x.k) + '</div><div class="bar" style="height:34px"><i style="width:' + Math.round(100 * x.n / maxN) + '%"></i></div>' +
+            '<div class="num">' + x.n + ' <small>' + pc + '%</small></div>';
+          r.firstChild.title = 'Tocca per nascondere';
+          r.firstChild.onclick = function () { nascondi(x.k); };
+          wrap.appendChild(r);
+        });
+        if (resto) {
+          var a = document.createElement('div'); a.className = 'barra'; a.style.fontSize = '25px';
+          a.innerHTML = '<div style="color:var(--tenue)">altre ' + (voci.length - 10) + ' parole</div><div class="bar" style="height:34px"><i style="width:' +
+            Math.round(100 * resto / maxN) + '%;background:#9FB7CE"></i></div><div class="num">' + resto + ' <small>' + Math.round(100 * resto / tot) + '%</small></div>';
+          wrap.appendChild(a);
+        }
+        box.appendChild(wrap);
+      } else {
+        // la parola più votata al centro, le altre alternate a sinistra e a destra
+        var ordine = [];
+        voci.slice(0, 40).forEach(function (x, i) { if (i % 2) ordine.unshift(x); else ordine.push(x); });
+        var maxV = voci[0].n, nv = document.createElement('div'); nv.className = 'nv-nuvola';
+        ordine.forEach(function (x) {
+          var s = document.createElement('span');
+          s.textContent = x.k;
+          s.style.fontSize = Math.round(28 + 82 * Math.sqrt(x.n / maxV)) + 'px';
+          s.style.color = COLORI[voci.indexOf(x) % COLORI.length];
+          if (pescate[att.id] === x.k) s.className = 'pescata';
+          s.title = x.n + (x.n === 1 ? ' risposta' : ' risposte') + ' · tocca per nascondere';
+          s.onclick = function () { nascondi(x.k); };
+          nv.appendChild(s);
+        });
+        box.appendChild(nv);
+      }
+      if (pescate[att.id]) { var pe = document.createElement('div'); pe.className = 'nv-pescata'; pe.textContent = 'Parola pescata: «' + pescate[att.id] + '»'; box.appendChild(pe); }
+      var leg = document.createElement('div'); leg.className = 'legenda';
+      leg.textContent = tot + (tot === 1 ? ' risposta' : ' risposte') + ' · tocca una parola per nasconderla (solo su questo computer)';
+      box.appendChild(leg);
+    },
+    dispositivo: function (box, att, mia, invia) {
+      var max = att.max || 30;
+      var card = document.createElement('div'); card.className = 'disp-card';
+      card.innerHTML = '<h2>' + esc(att.domanda) + '</h2><p class="istr">Scrivi la parola che secondo te viene dopo. Puoi cambiarla finché l’attività è aperta.</p>';
+      var inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = max; inp.autocomplete = 'off'; inp.placeholder = 'una parola';
+      inp.value = mia && mia.testo ? mia.testo : '';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'disp-invia'; b.textContent = mia && mia.testo ? 'Invia di nuovo' : 'Invia';
+      var esito = document.createElement('div'); esito.className = 'disp-esito';
+      var manda = function () {
+        var t = inp.value.trim();
+        if (!t) { esito.className = 'disp-esito ko'; esito.textContent = 'Scrivi una parola prima di inviare.'; return; }
+        invia({ testo: t.slice(0, max), t: Date.now() }, esito, function () { b.textContent = 'Invia di nuovo'; });
+      };
+      b.onclick = manda;
+      inp.onkeydown = function (e) { if (e.key === 'Enter') manda(); };
+      card.appendChild(inp); card.appendChild(b); card.appendChild(esito);
+      box.appendChild(card);
+    }
+  };
+
+  // ================================================================ testi
+  var CORONA =
+    '<p>Siracusa, III secolo a.C. Il re Gerone vuole offrire agli dèi una corona d’oro. Consegna a un orafo un lingotto d’oro pesato con cura e, qualche settimana dopo, riceve una corona splendida, che pesa esattamente quanto il lingotto. Eppure in città gira una voce: l’orafo avrebbe tenuto per sé una parte dell’oro e l’avrebbe sostituita con argento, che costa molto meno.</p>' +
+    '<p>Il re chiede aiuto ad Archimede, lo scienziato più famoso della città. Il problema sembra impossibile. Per sapere che cosa c’è dentro la corona bisognerebbe fonderla, ma la corona è un dono sacro e non si può rovinare. Pesarla non basta, perché il peso è giusto.</p>' +
+    '<p>Secondo il racconto, la soluzione arriva mentre Archimede entra nella vasca da bagno: più il suo corpo affonda, più acqua trabocca. Capisce che un oggetto immerso sposta tanta acqua quanto è il suo volume. L’argento è più leggero dell’oro: a parità di peso, un pezzo d’argento è più grande. Una corona mescolata con argento, quindi, farebbe traboccare più acqua di un lingotto d’oro puro dello stesso peso.</p>' +
+    '<p>Archimede immerge prima l’oro puro, poi la corona: la corona fa traboccare più acqua. L’orafo aveva imbrogliato. Si racconta che Archimede corse per strada senza nemmeno rivestirsi, gridando «Eureka!», cioè «Ho trovato!».</p>' +
+    '<p>Questa storia ci è arrivata attraverso l’architetto romano Vitruvio, vissuto circa due secoli dopo: forse non andò proprio così.</p>';
+
+  function od(h) { return '<div class="od">' + h + '</div>'; }
+  function f(n) { return ' data-f="' + n + '"'; }
+  // sul dispositivo: lo strumento AI dentro la lezione, più il link per aprirlo a tutto schermo
+  function strumento(modo) {
+    var u = AI + '&m=' + modo;
+    return '<iframe src="' + u + '" title="Strumento AI" style="width:100%;height:76vh;border:1px solid var(--bordo);border-radius:12px;background:#fff"></iframe>' +
+      '<p style="font-size:14px;color:var(--tenue);margin:8px 0 0">Non si vede bene? <a href="' + u + '" target="_blank" rel="noopener">Apri lo strumento a tutto schermo</a>.</p>';
+  }
+
+  // ================================================================ attività
+  var F1 = { id: 'frase_dante', tipo: 'nuvola', minuti: 1, domanda: 'Nel mezzo del cammin di nostra …' };
+  var F2 = { id: 'frase_cena', tipo: 'nuvola', minuti: 1.5, domanda: 'Ieri sera a cena ho mangiato la …' };
+  var F3 = { id: 'frase_gatto', tipo: 'nuvola', minuti: 1, domanda: 'Il gatto è salito sul …' };
+  var F4 = { id: 'frase_pilota', tipo: 'nuvola', minuti: 1, domanda: 'Il pilota è salito sul …' };
+  var SICURO = { id: 'quanto_capito', tipo: 'sondaggio', minuti: 0.5, domanda: 'Dopo il riassunto: quanto hai capito il testo?',
+    opzioni: ['1 · poco', '2', '3', '4', '5 · tutto'] };
+  var ARGENTO = { id: 'perche_argento', tipo: 'sondaggio', minuti: 1, domanda: 'Perché un pezzo d’argento fa traboccare più acqua di un pezzo d’oro dello stesso peso?',
+    opzioni: ['Perché l’argento è un metallo più pesante dell’oro e quindi spinge giù più acqua',
+      'Perché, a parità di peso, l’argento occupa più spazio',
+      'Perché l’argento galleggia e muove l’acqua in superficie',
+      'Perché la corona aveva una forma più grande e più larga del lingotto'] };
+  var OPZ_USO = ['Riassumi', 'Interrogami', 'Tutte e due allo stesso modo'];
+  var FACILE = { id: 'piu_facile', tipo: 'sondaggio', minuti: 0.5, domanda: 'Quale modalità è stata più facile?', opzioni: OPZ_USO };
+  var PENSATO = { id: 'hai_pensato', tipo: 'sondaggio', minuti: 0.5, domanda: 'In quale modalità hai dovuto pensare tu?', opzioni: OPZ_USO,
+    confronta: 'piu_facile', etichette: ['Più facile', 'Ho pensato io'] };
+
+  // ================================================================ passi
+  var passi = [
+    { tipo: 'copertina', titolo: TITOLO,
+      html: '<p class="piccolo" style="margin-top:18px">Un iPad per ogni coppia: ragazza o ragazzo + genitore.</p>',
+      note: '<p>Lascia il QR sullo schermo mentre le famiglie si siedono (Q lo riapre). Codice di sessione: uno per turno, per esempio OD1, OD2.</p>' },
+
+    // ---------------------------------------------------------------- PARTE 1 · come funziona un LLM
+    { titolo: 'Un gioco: completate la frase', minuti: 1,
+      html: od('<p class="occhiello">Parte 1 · Come funziona un’AI che scrive</p>' +
+        '<p class="grande">Vi do l’inizio di una frase.<br>Voi scrivete la parola che viene dopo.</p>' +
+        '<p class="medio">Una parola sola, la prima che vi viene in mente.</p>'),
+      note: '<p>Spiega il gioco in 30 secondi. Le risposte compaiono senza nome.</p>' },
+
+    { titolo: 'Frase 1', attivita: F1, html: '<p class="att-consegna">Nel mezzo del cammin di nostra …</p>', minuti: 1.5,
+      note: '<p>Quasi tutti scriveranno «vita». <b>Ripresa</b>: quando il contesto è forte, indovinare è facile.</p><p>Un tocco su una parola la nasconde (solo su questo computer).</p>' },
+
+    { titolo: 'Frase 2', attivita: F2, html: '<p class="att-consegna">Ieri sera a cena ho mangiato la …</p>', minuti: 2,
+      note: '<p><b>Ripresa</b>: prima la nuvola, poi il pulsante <b>Barre</b>. In testa pizza e pasta, poi una coda di risposte rare: è una <b>distribuzione di probabilità</b>. Ci si torna tra poco con «Pesca una parola».</p>' },
+
+    { titolo: 'Frase 3', attivita: F3, html: '<p class="att-consegna">Il gatto è salito sul …</p>', minuti: 1,
+      note: '<p>Senza commento: si passa subito alla frase 4.</p>' },
+
+    { titolo: 'Frase 4', attivita: F4, html: '<p class="att-consegna">Il pilota è salito sul …</p>', minuti: 1.5,
+      note: '<p><b>Ripresa</b>: è cambiata una parola sola e cambia tutta la nuvola. Il modello guarda <b>tutto il contesto</b>, non solo l’ultima parola.</p>' },
+
+    { titolo: 'Che cosa abbiamo fatto', minuti: 1,
+      html: od('<p class="grande">Avete appena fatto quello che fa un LLM.</p>' +
+        '<div class="righe">' +
+        '<div class="bx gl"' + f(1) + '>Guarda il testo che ha davanti.</div>' +
+        '<div class="bx gl"' + f(2) + '>Calcola quali parole è probabile che vengano dopo.</div>' +
+        '<div class="bx gl"' + f(3) + '>Ne sceglie una, la aggiunge, e ricomincia. Pezzo dopo pezzo.</div></div>' +
+        '<p class="piccolo"' + f(3) + '>LLM = Large Language Model, «grande modello del linguaggio». ChatGPT, Gemini, Claude, Mistral sono LLM.</p>'),
+      note: '<p>Clic 1-3.</p>' },
+
+    { titolo: 'Non parole, ma pezzi di parole', minuti: 1.5,
+      html: od('<p class="medio">Un LLM non legge parole intere. Legge <b class="r">token</b>: pezzi di parole.</p>' +
+        '<div class="tok"><span>prec</span><span>ipit</span><span>evol</span><span>issim</span><span>evol</span><span>mente</span></div>' +
+        '<div class="tok" style="font-size:34px"><span>Nel</span><span> mezzo</span><span> del</span><span> cam</span><span>min</span></div>' +
+        '<p class="piccolo">Divisione indicativa: ogni modello spezza le parole a modo suo. Le parole comuni restano intere, quelle rare si spezzano.</p>'),
+      note: '<p>Se c’è tempo: apri alla LIM un tokenizer online e scrivi il nome di un ragazzo. Fa sempre ridere.</p>' },
+
+    { titolo: 'Ha letto moltissimo', minuti: 1.5,
+      html: od('<p class="medio">Per imparare, il modello ha «letto» una quantità enorme di testi: libri, siti, articoli.</p>' +
+        '<p class="medio">Da lì ha ricavato <b class="r">statistiche</b>: quali pezzi di parole stanno di solito vicini.</p>' +
+        '<p class="frase"' + f(1) + '>Non ricorda i libri:<br>ricorda come sono fatte le frasi.</p>'),
+      note: '<p>Il punto: non c’è un archivio da consultare. Non va a cercare la risposta da qualche parte, la costruisce.</p>' },
+
+    { titolo: 'Probabilità e temperatura', risultatiDi: 'frase_cena', minuti: 2,
+      html: '<p class="att-consegna">Quale parola sceglie il modello? Proviamo a «pescare» dalle vostre risposte.</p>',
+      note: '<p>Passa a <b>Barre</b>. Premi <b>Pesca una parola</b> più volte: esce quasi sempre la più votata, ogni tanto una rara.</p><p>Il modello fa così, pezzo dopo pezzo. Se prende sempre la più probabile, scrive testi piatti e ripetitivi; se pesca spesso tra le rare, scrive testi originali ma a volte assurdi. La <b>temperatura</b> regola questa scelta.</p>' },
+
+    { titolo: 'Come diventa un assistente', minuti: 2,
+      html: od('<div class="col2">' +
+        '<div><p class="medio">Un modello che sa solo continuare un testo, a una domanda può rispondere così:</p>' +
+        '<div class="lista-quiz"><span class="u">Qual è la capitale della Francia?</span><br><span class="m">Qual è la capitale della Spagna?<br>Qual è la capitale della Germania?<br>…</span></div>' +
+        '<p class="piccolo">Ha continuato il testo come una lista di domande di un quiz.</p></div>' +
+        '<div' + f(1) + '><p class="medio">Poi delle persone valutano migliaia di risposte e gli insegnano quelle <b class="r">utili</b>.</p>' +
+        '<div class="bx vd">Per questo un chatbot suona sempre gentile, ordinato, sicuro di sé.</div></div></div>'),
+      note: '<p>Clic 1. È il «secondo addestramento»: spiega perché sembra che capisca.</p>' },
+
+    { titolo: 'In una frase', minuti: 0.5,
+      html: od('<p class="frase" style="font-size:54px">Un LLM non cerca la risposta.<br>La costruisce, un pezzo alla volta,<br>scegliendo quello che è <b>plausibile</b>.</p>'),
+      note: '<p>Ricordati la parola «plausibile»: torna nella parte 4.</p>' },
+
+    // ---------------------------------------------------------------- PARTE 2 · l'AI fa i compiti
+    { titolo: 'Adesso tocca all’AI', minuti: 10,
+      html: od('<p class="occhiello">Parte 2 · L’AI fa i compiti</p>' +
+        '<p class="grande">Chi ha un compito per lunedì?</p>' +
+        '<p class="medio">Un riassunto, delle domande su un testo, un esercizio di grammatica, un problema.</p>' +
+        '<p class="piccolo">Niente temi personali: lo facciamo davanti a tutti.</p>'),
+      note: '<p>Passa al chatbot commerciale (account docente). Fotografa la pagina o copia la traccia, leggete il risultato.</p><p>Domanda per alzata di mano: «È fatto bene? Prendereste un buon voto?». <b>Non</b> fare domande al ragazzo sul compito appena fatto dall’AI.</p><p><b>Piano B</b>: il compito preparato e gli screenshot.</p><p>Frase di passaggio: «Funziona. È proprio così che molti di voi la usano. Adesso vediamo cosa succede nella vostra testa quando la usate così.»</p>' },
+
+    // ---------------------------------------------------------------- PARTE 3 · due usi a confronto
+    { titolo: 'La corona del re', minuti: 2, dispositivo: '<div class="brano">' + CORONA + '</div>',
+      html: '<div class="lettura"><div class="brano piccolo" style="font-size:24px;line-height:1.42">' + CORONA + '</div></div>',
+      note: '<p><b>Parte 3.</b> Il testo è anche sugli iPad: due minuti di lettura a coppie. Testo scritto per il laboratorio; la fonte antica è Vitruvio, <i>De architectura</i> IX.</p>' },
+
+    { titolo: 'Modalità 1: «Riassumi»', minuti: 3, dispositivo: strumento('riassumi'),
+      html: od('<p class="occhiello">Il modo in cui di solito si usa</p>' +
+        '<p class="grande">Sull’iPad: premete «Fammi il riassunto» e leggetelo.</p>' +
+        '<div class="bx az">È quello che succede a casa: chiedo, l’AI scrive, io leggo.</div>'),
+      note: '<p>Lo strumento AI compare dentro la lezione, sull’iPad. Se qualcuno non lo vede, sotto c’è il link per aprirlo a tutto schermo.</p>' },
+
+    { titolo: 'Una domanda veloce', attivita: SICURO, html: '<p class="att-consegna">Risponde la ragazza o il ragazzo: quanto hai capito il testo?</p>', minuti: 1,
+      note: '<p><b>Facoltativo</b> (si può saltare con la freccia). Niente commento ora: i risultati si guardano nella parte 4.</p>' },
+
+    { titolo: 'E adesso, senza guardare', attivita: ARGENTO, html: '<p class="att-consegna">Senza rileggere: perché un pezzo d’argento fa traboccare più acqua di un pezzo d’oro dello stesso peso?</p>', minuti: 1.5,
+      note: '<p><b>Facoltativo</b>, insieme al precedente. Niente commento e niente soluzione ora: si vedono nella parte 4.</p>' },
+
+    { titolo: 'Modalità 2: «Interrogami»', minuti: 6, dispositivo: strumento('interrogami'),
+      html: od('<p class="occhiello">Un altro modo di usarla</p>' +
+        '<p class="grande">Stesso testo. Ora l’AI non vi spiega niente: vi fa domande.</p>' +
+        '<div class="righe"><div class="bx gl">Risponde la ragazza o il ragazzo.</div>' +
+        '<div class="bx gl">Il genitore può aiutare solo con un indizio, mai con la risposta.</div></div>'),
+      note: '<p>Sei minuti. Gira tra i banchi: guarda che cosa chiede l’AI e come rispondono. Dopo 5-6 domande l’AI chiude da sola con un breve bilancio.</p>' },
+
+    { titolo: 'Quale è stata più facile?', attivita: FACILE, html: '<p class="att-consegna">Quale modalità è stata più facile?</p>', minuti: 1,
+      note: '<p>Nessun commento: si passa subito alla seconda domanda.</p>' },
+
+    { titolo: 'In quale avete pensato voi?', attivita: PENSATO, html: '<p class="att-consegna">In quale modalità hai dovuto pensare tu?</p>', minuti: 2,
+      note: '<p>Le barre chiare sono la risposta precedente («più facile»), le scure questa. <b>Atteso</b>: più facile «Riassumi», si pensa con «Interrogami».</p><p><b>Ripresa</b>: «Quello che è facile non è quello che fa imparare.» È il ponte verso la parte 4.</p>' },
+
+    // ---------------------------------------------------------------- PARTE 4 · epistemia
+    { titolo: 'Una parola difficile', minuti: 1.5,
+      html: od('<p class="occhiello">Parte 4 · Epistemia</p>' +
+        '<p class="grande" style="font-size:96px;margin-bottom:10px">epistemia</p>' +
+        '<p class="medio">dal greco <i>epistéme</i>, «conoscenza»</p>' +
+        '<div class="bx rs"' + f(1) + '><div class="k">Che cosa vuol dire</div>Credere di sapere una cosa solo perché l’hai letta scritta bene.</div>' +
+        '<p class="piccolo"' + f(1) + '>Il termine è di Walter Quattrociocchi (Sapienza Università di Roma): l’illusione di conoscenza che nasce quando un testo plausibile prende il posto della verifica.</p>'),
+      note: '<p>Clic 1. Una parola greca «da grandi»: ai ragazzi di solito piace riceverne una.</p>' },
+
+    { titolo: 'Plausibile non vuol dire capito', minuti: 1.5,
+      html: od('<p class="medio">Ricordate la parte 1? Un LLM sceglie ciò che è <b class="r">plausibile</b>.<br>I suoi testi sono scritti bene per costruzione.</p>' +
+        '<div class="col3">' +
+        '<div class="bx gl"' + f(1) + '><div class="k">Scritto bene</div>Il testo scorre, è ordinato, sembra sicuro.</div>' +
+        '<div class="bx"' + f(2) + '><div class="k">Non vuol dire vero</div>Bisogna controllare da dove viene.</div>' +
+        '<div class="bx"' + f(3) + '><div class="k">Non vuol dire capito</div>Chi l’ha letto non per questo lo sa spiegare.</div></div>'),
+      note: '<p>Clic 1-3. Il terzo riquadro è quello che conta per lo studio.</p>' },
+
+    { titolo: 'Vi è mai successo?', minuti: 1.5,
+      html: od('<p class="grande">Rileggi il capitolo sottolineato.<br>Ti senti pronto.<br>All’interrogazione: il vuoto.</p>' +
+        '<p class="medio"' + f(1) + '>Si chiama <b class="r">illusione di fluidità</b>: un testo che scorre ci fa credere di saperlo.</p>' +
+        '<div class="bx vd"' + f(2) + '><div class="k">La prova vera</div>Spiegarlo a parole tue, senza guardare.</div>'),
+      note: '<p>Guarda anche i genitori: la riconoscono tutti. Clic 1-2.</p><p>Nota per te: Quattrociocchi usa «epistemia» soprattutto per il giudizio delegato agli LLM; sullo studio la ricerca parla di illusione di fluidità (o di competenza). Per questo qui compaiono tutte e due.</p>' },
+
+    { titolo: 'Quanto eravate sicuri', risultatiDi: 'quanto_capito', minuti: 1,
+      html: '<p class="att-consegna">Dopo il riassunto: quanto hai capito il testo?</p>',
+      note: '<p>Solo se hai fatto le due domande facoltative. Di solito la sicurezza è alta. Passa subito alla risposta.</p>' },
+
+    { titolo: 'E la risposta?', risultatiDi: 'perche_argento', minuti: 1.5,
+      html: '<p class="att-consegna">Perché l’argento fa traboccare più acqua? <span' + f(1) + ' style="color:var(--verde-testo)">Giusta: a parità di peso, occupa più spazio.</span></p>',
+      note: '<p>Clic 1: la risposta giusta. Se c’è scarto tra sicurezza e risposte giuste, è l’esempio dal vivo di epistemia. Se hanno risposto bene, si passa oltre senza commentare: l’esempio dell’interrogazione col vuoto basta.</p>' },
+
+    { titolo: 'Facile non vuol dire imparare', minuti: 2,
+      html: od('<div class="col2">' +
+        '<div><p class="medio">Se in palestra il muletto solleva i pesi al posto tuo…</p>' +
+        '<div class="righe"><div class="bx gl"' + f(1) + '>il peso sale,</div><div class="bx"' + f(2) + '>ma i muscoli restano quelli di prima.</div></div></div>' +
+        '<div' + f(3) + '><p class="medio">Il compito non è il prodotto.<br>È <b class="r">l’allenamento</b>.</p>' +
+        '<p class="medio">E chi insegna non ha bisogno del vostro riassunto: ne ha già letti mille.</p></div></div>'),
+      note: '<p>Clic 1-3. Collega al sondaggio: «Riassumi» era più facile, con «Interrogami» avete pensato voi.</p>' },
+
+    { titolo: 'In una frase', minuti: 0.5,
+      html: od('<p class="frase" style="font-size:54px">Sapere non è aver letto.<br>È saper spiegare, controllare<br>e rispondere alla domanda: perché?</p>') },
+
+    // ---------------------------------------------------------------- PARTE 5 · che cosa fa la scuola
+    { titolo: 'Che cosa allena il liceo', minuti: 4,
+      html: od('<p class="occhiello">Parte 5 · Che cosa fa la scuola</p>' +
+        '<p class="medio">Il liceo allena proprio quello che l’AI non può fare al posto vostro: accorgersi se un testo plausibile è anche vero e capito.</p>' +
+        '<div class="col3">' +
+        '<div class="bx gl"' + f(1) + '><div class="k">Leggere lentamente</div>Tradurre dal latino e dal greco obbliga a pesare ogni parola: non si va a orecchio.</div>' +
+        '<div class="bx gl"' + f(2) + '><div class="k">Verificare</div>In storia si lavora sulle fonti: chi lo dice, quando, perché. Anche Archimede: ce lo racconta Vitruvio, due secoli dopo.</div>' +
+        '<div class="bx gl"' + f(3) + '><div class="k">Argomentare</div>Nel debate si difende una tesi davanti a chi la attacca: non basta aver letto, bisogna aver capito.</div></div>'),
+      note: '<p>Clic 1-3. Se la scuola ha un regolamento o un percorso sull’uso dell’AI, citalo qui in una frase.</p>' },
+
+    { titolo: 'Come studiare CON l’AI', minuti: 2,
+      html: od('<p class="medio"><b class="r">Prima provi tu. Poi l’AI ti fa domande.</b></p>' +
+        '<div class="righe" style="gap:10px">' +
+        '<div class="prompt">«Interrogami su questo testo: una domanda alla volta, senza darmi le risposte.»</div>' +
+        '<div class="prompt">«Ecco il mio riassunto: dimmi cosa manca o cosa è sbagliato, ma non riscriverlo.»</div>' +
+        '<div class="prompt">«Spiegami questo concetto in modo semplice, poi chiedimi di rispiegartelo con parole mie.»</div>' +
+        '<div class="prompt">«Fammi cinque domande come quelle che farebbe il professore all’interrogazione.»</div>' +
+        '<div class="prompt">«Ho risolto l’esercizio così: dove ho sbagliato? Dammi un indizio, non la soluzione.»</div></div>' +
+        '<p class="piccolo">Li trovate sul segnalibro che vi diamo all’uscita.</p>'),
+      note: '<p>Distribuisci i segnalibri.</p>' },
+
+    { titolo: TITOLO, minuti: 1,
+      html: od('<p class="frase" style="font-size:50px">L’AI ci sarà sempre.<br>Il liceo deve darvi la capacità di accorgervi<br>quando un testo scritto bene non basta.</p>'),
+      note: '<p>Frase rivolta ai genitori. Grazie e saluti.</p>' }
+  ];
+
+  Aula.avvia({
+    titolo: TITOLO,
+    sottotitolo: 'Laboratorio per l’open day · Liceo Classico «G.B. Vico» · Chieti',
+    percorso: 'lezioni_openday_ai',
+    database: DB_URL,
+    passi: passi
+  });
+
+})();
+</script>
+</body>
+</html>
