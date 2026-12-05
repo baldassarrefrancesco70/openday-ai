@@ -9,7 +9,7 @@
 <meta name="portale:titolo" content="Come NON studiare con l'AI">
 <meta name="portale:materia" content="altro">
 <meta name="portale:tipologia" content="openday">
-<meta name="portale:descrizione" content="Laboratorio per l'open day (terza media e genitori): come funziona un LLM, l'AI che fa i compiti, due usi a confronto, l'epistemia, che cosa fa la scuola.">
+<meta name="portale:descrizione" content="Laboratorio per terza media e genitori: come funziona un LLM, l'AI che fa i compiti, due usi a confronto, l'epistemia, che cosa fa la scuola.">
 <link rel="stylesheet" href="../lib/aula.v1.css">
 <style>
   /* ---- palette del Convitto Nazionale «G.B. Vico»: il blu del logo, con verde e rosso del tricolore come accenti ----
@@ -23,9 +23,6 @@
   /* i segnali d'errore restano rossi */
   .aula-piede .punto.ko,.aula-timer.fine{background:var(--tric-rosso)}
   .disp-esito.ko{color:var(--tric-rosso)}
-  /* sottile riga tricolore sotto la testata */
-  .aula-testata{box-shadow:inset 0 -7px 0 0 transparent;background-image:linear-gradient(to right,var(--tric-verde) 0 33.3%,#fff 33.3% 66.6%,var(--tric-rosso) 66.6% 100%);background-size:100% 7px;background-repeat:no-repeat;background-position:bottom}
-  .disp-testata{background-image:linear-gradient(to right,var(--tric-verde) 0 33.3%,#fff 33.3% 66.6%,var(--tric-rosso) 66.6% 100%);background-size:100% 4px;background-repeat:no-repeat;background-position:bottom}
   /* logo piccolo nella testata (il file è inserito dallo script); sulla copertina c'è quello grande */
   .aula-testata::after{content:'';position:absolute;right:40px;top:12px;width:88px;height:88px;border-radius:12px;background:#fff center/80px 80px no-repeat;background-image:var(--logo)}
   .aula-palco:has(.copertina) .aula-testata::after{display:none}
@@ -312,7 +309,7 @@
   // ================================================================ passi
   var passi = [
     { tipo: 'copertina', titolo: TITOLO,
-      html: '<div class="logo-cop">' + logo('') + '</div><p class="piccolo" style="margin-top:18px">Un iPad per ogni coppia: ragazza o ragazzo + genitore.</p>',
+      html: '<div class="logo-cop">' + logo('') + '</div>',
       note: '<p>Lascia il QR sullo schermo mentre le famiglie si siedono (Q lo riapre). Codice di sessione: uno per turno, per esempio OD1, OD2.</p>' },
 
     // ---------------------------------------------------------------- PARTE 1 · come funziona un LLM
@@ -384,13 +381,13 @@
     // ---------------------------------------------------------------- PARTE 3 · due usi a confronto
     { titolo: 'La corona del re', minuti: 2, dispositivo: '<div class="brano">' + CORONA + '</div>',
       html: '<div class="lettura"><div class="brano piccolo" style="font-size:23px;line-height:1.42"><div class="clip-brano">' + IMG.corona + '</div>' + CORONA + '</div></div>',
-      note: '<p><b>Parte 3.</b> Il testo è anche sugli iPad: due minuti di lettura a coppie. Testo scritto per il laboratorio; la fonte antica è Vitruvio, <i>De architectura</i> IX.</p>' },
+      note: '<p><b>Parte 3.</b> Due minuti di lettura a coppie. Testo scritto per il laboratorio; la fonte antica è Vitruvio, <i>De architectura</i> IX.</p>' },
 
     { titolo: 'Modalità 1: «Riassumi»', minuti: 3, dispositivo: strumento('riassumi'),
       html: odc('<p class="occhiello">Il modo in cui di solito si usa</p>' +
-        '<p class="grande">Sull’iPad: premete «Fammi il riassunto» e leggetelo.</p>' +
+        '<p class="grande">Premete «Fammi il riassunto» e leggetelo.</p>' +
         '<div class="bx az">È quello che succede a casa: chiedo, l’AI scrive, io leggo.</div>', IMG.robot),
-      note: '<p>Lo strumento AI compare dentro la lezione, sull’iPad. Se qualcuno non lo vede, sotto c’è il link per aprirlo a tutto schermo.</p>' },
+      note: '<p>Lo strumento AI compare dentro la lezione. Se qualcuno non lo vede, sotto c’è il link per aprirlo a tutto schermo.</p>' },
 
     { titolo: 'Una domanda veloce', attivita: SICURO, html: '<p class="att-consegna">Risponde la ragazza o il ragazzo: quanto hai capito il testo?</p>', minuti: 1,
       note: '<p><b>Facoltativo</b> (si può saltare con la freccia). Niente commento ora: i risultati si guardano nella parte 4.</p>' },
@@ -481,7 +478,7 @@
 
   Aula.avvia({
     titolo: TITOLO,
-    sottotitolo: 'Laboratorio per l’open day · Liceo Classico «G.B. Vico» · Chieti',
+    sottotitolo: 'Laboratorio · Liceo Classico «G.B. Vico» · Chieti',
     percorso: 'lezioni_openday_ai',
     database: DB_URL,
     passi: passi
