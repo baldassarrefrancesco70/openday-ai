@@ -39,6 +39,7 @@
   .clip-brano svg{width:100%;height:auto;display:block}
   .od .bx .ic svg{height:78px;width:auto;display:block;margin:0 0 10px}
   .od .ic-grande svg{width:230px;height:auto;display:block;margin:0 0 16px}
+  .od .ic-grande.ic-cervello svg{width:300px}
   .logo-fine{height:170px;width:auto;display:block;margin:0 0 26px;align-self:flex-start;object-fit:contain}
 
   /* ---- slide ---- */
@@ -61,9 +62,15 @@
   .tok span{padding:6px 10px;border-radius:8px}
   .tok span:nth-child(5n+1){background:#FDE2E3}.tok span:nth-child(5n+2){background:#DDE8F3}.tok span:nth-child(5n+3){background:#DCE8CC}
   .tok span:nth-child(5n+4){background:#FDF0D5}.tok span:nth-child(5n+5){background:#E9DDF3}
+  .tok .tok-vita{background:#FDE2E3;color:var(--tric-rosso);font-weight:700;outline:3px solid var(--tric-rosso)}
+  .tok-num{display:flex;flex-wrap:wrap;gap:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:30px;margin:4px 0 10px}
+  .tok-num span{padding:6px 10px;border-radius:8px;background:#ECEEF1}
+  .tok-num .tok-vita{background:#FDE2E3;color:var(--tric-rosso);font-weight:700;outline:3px solid var(--tric-rosso)}
   .lista-quiz{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:27px;line-height:1.55;background:#23262D;color:#E8E8E8;border-radius:14px;padding:18px 26px}
   .lista-quiz .u{color:#9AA0A6}.lista-quiz .m{color:#FFB3B5}
   .prompt{font-size:27px;line-height:1.3;background:#fff;border:2px solid var(--bordo);border-left:8px solid var(--blu);border-radius:10px;padding:12px 18px}
+  .prompt:nth-child(5n+1){border-left-color:var(--c0)}.prompt:nth-child(5n+2){border-left-color:var(--c1)}.prompt:nth-child(5n+3){border-left-color:var(--c2)}
+  .prompt:nth-child(5n+4){border-left-color:var(--c3)}.prompt:nth-child(5n+5){border-left-color:var(--c4)}
   .qr-ai{display:flex;gap:40px;align-items:center}
   .qr-ai svg{width:300px;height:300px}
   .att-consegna{padding-right:170px}
@@ -267,6 +274,14 @@
     nuvola: '<svg viewBox="0 0 220 190" role="img" aria-label="pensiero vuoto"><g fill="' + B + '"><circle cx="70" cy="92" r="40"/><circle cx="112" cy="66" r="48"/><circle cx="158" cy="94" r="38"/><rect x="70" y="92" width="88" height="40"/><circle cx="58" cy="156" r="15"/><circle cx="34" cy="180" r="9"/></g>' +
       '<g fill="' + BC + '"><circle cx="70" cy="92" r="34"/><circle cx="112" cy="66" r="42"/><circle cx="158" cy="94" r="32"/><rect x="70" y="92" width="88" height="34"/><circle cx="58" cy="156" r="9"/><circle cx="34" cy="180" r="4"/></g>' +
       '<text x="114" y="114" font-size="72" font-weight="700" text-anchor="middle" fill="' + R + '" font-family="Arial, sans-serif">?</text></svg>',
+    cervello: '<svg viewBox="0 0 260 200" role="img" aria-label="cervello muscoloso">' +
+      '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M82 122 L42 140 L30 84" stroke="' + BS + '" stroke-width="30"/><path d="M178 122 L218 140 L230 84" stroke="' + BS + '" stroke-width="30"/>' +
+      '<path d="M82 122 L42 140 L30 84" stroke="#F4B4C1" stroke-width="20"/><path d="M178 122 L218 140 L230 84" stroke="#F4B4C1" stroke-width="20"/></g>' +
+      '<ellipse cx="58" cy="120" rx="19" ry="15" fill="#F4B4C1" stroke="' + BS + '" stroke-width="5"/><ellipse cx="202" cy="120" rx="19" ry="15" fill="#F4B4C1" stroke="' + BS + '" stroke-width="5"/>' +
+      '<circle cx="30" cy="70" r="16" fill="#F4B4C1" stroke="' + BS + '" stroke-width="5"/><circle cx="230" cy="70" r="16" fill="#F4B4C1" stroke="' + BS + '" stroke-width="5"/>' +
+      '<path d="M130 40 C95 28 68 48 72 78 C54 90 60 126 86 130 C96 152 124 154 130 140 C136 154 164 152 174 130 C200 126 206 90 188 78 C192 48 165 28 130 40 Z" fill="#F4B4C1" stroke="' + BS + '" stroke-width="5"/>' +
+      '<g fill="none" stroke="' + BS + '" stroke-width="4" stroke-linecap="round"><path d="M130 44 V138"/><path d="M90 70 Q104 60 114 74"/><path d="M86 102 Q100 90 114 104"/><path d="M146 74 Q156 60 170 70"/><path d="M146 104 Q160 90 174 102"/><path d="M100 124 Q112 114 120 126"/><path d="M140 126 Q148 114 160 124"/></g>' +
+      '<g fill="' + BS + '"><circle cx="110" cy="88" r="5"/><circle cx="150" cy="88" r="5"/></g><path d="M116 112 Q130 122 144 112" fill="none" stroke="' + BS + '" stroke-width="4" stroke-linecap="round"/></svg>',
     manubrio: '<svg viewBox="0 0 220 120" role="img" aria-label="manubrio"><rect x="52" y="52" width="116" height="16" rx="7" fill="' + BL + '"/>' +
       '<rect x="18" y="18" width="24" height="84" rx="7" fill="' + B + '"/><rect x="42" y="30" width="16" height="60" rx="6" fill="' + B + '"/>' +
       '<rect x="178" y="18" width="24" height="84" rx="7" fill="' + B + '"/><rect x="162" y="30" width="16" height="60" rx="6" fill="' + B + '"/></svg>',
@@ -293,7 +308,7 @@
   var F1 = { id: 'frase_dante', tipo: 'nuvola', minuti: 1, domanda: 'Nel mezzo del cammin di nostra …' };
   var F2 = { id: 'frase_cena', tipo: 'nuvola', minuti: 1.5, domanda: 'Ieri sera a cena ho mangiato la …' };
   var F3 = { id: 'frase_gatto', tipo: 'nuvola', minuti: 1, domanda: 'Il gatto è salito sul …' };
-  var F4 = { id: 'frase_pilota', tipo: 'nuvola', minuti: 1, domanda: 'Il pilota è salito sul …' };
+  var F4 = { id: 'frase_pilota', tipo: 'nuvola', minuti: 1, domanda: 'Il camionista è salito sul …' };
   var SICURO = { id: 'quanto_capito', tipo: 'sondaggio', minuti: 0.5, domanda: 'Dopo il riassunto: quanto hai capito il testo?',
     opzioni: ['1 · poco', '2', '3', '4', '5 · tutto'] };
   var ARGENTO = { id: 'perche_argento', tipo: 'sondaggio', minuti: 1, domanda: 'Perché un pezzo d’argento fa traboccare più acqua di un pezzo d’oro dello stesso peso?',
@@ -328,7 +343,7 @@
     { titolo: 'Frase 3', attivita: F3, html: '<p class="att-consegna">Il gatto è salito sul …</p>', minuti: 1,
       note: '<p>Senza commento: si passa subito alla frase 4.</p>' },
 
-    { titolo: 'Frase 4', attivita: F4, html: '<p class="att-consegna">Il pilota è salito sul …</p>', minuti: 1.5,
+    { titolo: 'Frase 4', attivita: F4, html: '<p class="att-consegna">Il camionista è salito sul …</p>', minuti: 1.5,
       note: '<p><b>Ripresa</b>: è cambiata una parola sola e cambia tutta la nuvola. Il modello guarda <b>tutto il contesto</b>, non solo l’ultima parola.</p>' },
 
     { titolo: 'Che cosa abbiamo fatto', minuti: 1,
@@ -342,10 +357,12 @@
 
     { titolo: 'Non parole, ma pezzi di parole', minuti: 1.5,
       html: od('<p class="medio">Un LLM non legge parole intere. Legge <b class="r">token</b>: pezzi di parole.</p>' +
-        '<div class="tok"><span>prec</span><span>ipit</span><span>evol</span><span>issim</span><span>evol</span><span>mente</span></div>' +
-        '<div class="tok" style="font-size:34px"><span>Nel</span><span> mezzo</span><span> del</span><span> cam</span><span>min</span></div>' +
-        '<p class="piccolo">Divisione indicativa: ogni modello spezza le parole a modo suo. Le parole comuni restano intere, quelle rare si spezzano.</p>'),
-      note: '<p>Se c’è tempo: apri alla LIM un tokenizer online e scrivi il nome di un ragazzo. Fa sempre ridere.</p>' },
+        '<div class="tok"><span>con</span><span>tempor</span><span>aneamente</span></div>' +
+        '<div class="tok" style="font-size:32px"><span>Nel</span><span> mezzo</span><span> del</span><span> cam</span><span>min</span><span> di</span><span> nostra</span><span class="tok-vita"> vita</span></div>' +
+        '<div class="tok-num"' + f(1) + '><span>101291</span><span>139101</span><span>1083</span><span>4166</span><span>1493</span><span>1320</span><span>50904</span><span class="tok-vita">27565</span></div>' +
+        '<p class="piccolo"' + f(1) + '>Per il modello il verso è una fila di numeri: <b class="r">27565</b> è «vita». Ogni modello spezza e numera a modo suo. ' +
+        'Provate voi: <a href="https://platform.openai.com/tokenizer" target="_blank" rel="noopener">platform.openai.com/tokenizer</a></p>'),
+      note: '<p>Clic 1: i numeri. Divisione e numeri sono quelli del tokenizer di OpenAI (modelli GPT recenti).</p><p>Se c’è tempo: apri il tokenizer alla LIM (link sulla slide), scrivi il nome di un ragazzo e passa a «Token IDs». Fa sempre ridere.</p>' },
 
     { titolo: 'Ha letto moltissimo', minuti: 1.5,
       html: odc('<p class="medio">Per imparare, il modello ha «letto» una quantità enorme di testi: libri, siti, articoli.</p>' +
@@ -359,15 +376,15 @@
 
     { titolo: 'Come diventa un assistente', minuti: 2,
       html: od('<div class="col2">' +
-        '<div><p class="medio">Un modello che sa solo continuare un testo, a una domanda può rispondere così:</p>' +
-        '<div class="lista-quiz"><span class="u">Qual è la capitale della Francia?</span><br><span class="m">Qual è la capitale della Spagna?<br>Qual è la capitale della Germania?<br>…</span></div>' +
-        '<p class="piccolo">Ha continuato il testo come una lista di domande di un quiz.</p></div>' +
+        '<div><p class="medio">Un modello che sa solo continuare un testo sceglie la continuazione più probabile:</p>' +
+        '<div class="lista-quiz"><span class="u">La capitale dell’Australia è</span> <span class="m">Sydney.</span></div>' +
+        '<p class="piccolo">Plausibile: Sydney è la città più famosa e la più citata nei testi. Ma è sbagliato: la capitale è Canberra.</p></div>' +
         '<div' + f(1) + '><p class="medio">Poi delle persone valutano migliaia di risposte e gli insegnano quelle <b class="r">utili</b>.</p>' +
         '<div class="bx vd">Per questo un chatbot suona sempre gentile, ordinato, sicuro di sé.</div></div></div>'),
-      note: '<p>Clic 1. È il «secondo addestramento»: spiega perché sembra che capisca.</p>' },
+      note: '<p>Chiedi prima alla sala: «Giusto?». Sydney è l’errore tipico: la parola più probabile non è per forza quella vera.</p><p>Clic 1. È il «secondo addestramento»: spiega perché sembra che capisca, e perché suona sicuro anche quando sbaglia.</p>' },
 
     { titolo: 'In una frase', minuti: 0.5,
-      html: od('<p class="frase" style="font-size:54px">Un LLM non cerca la risposta.<br>La costruisce, un pezzo alla volta,<br>scegliendo quello che è <b>plausibile</b>.</p>'),
+      html: od('<p class="frase" style="font-size:54px">Un LLM non cerca la risposta.<br>La <b>costruisce</b>, un pezzo alla volta,<br>scegliendo quello che è <b>plausibile</b>.</p>'),
       note: '<p>Ricordati la parola «plausibile»: torna nella parte 4.</p>' },
 
     // ---------------------------------------------------------------- PARTE 2 · l'AI fa i compiti
@@ -397,9 +414,7 @@
 
     { titolo: 'Modalità 2: «Interrogami»', minuti: 6, dispositivo: strumento('interrogami'),
       html: odc('<p class="occhiello">Un altro modo di usarla</p>' +
-        '<p class="grande">Stesso testo. Ora l’AI non vi spiega niente: vi fa domande.</p>' +
-        '<div class="righe"><div class="bx gl">Risponde la ragazza o il ragazzo.</div>' +
-        '<div class="bx gl">Il genitore può aiutare solo con un indizio, mai con la risposta.</div></div>', IMG.dibattito),
+        '<p class="grande">Stesso testo. Ora l’AI non vi spiega niente: vi fa domande.</p>', IMG.dibattito),
       note: '<p>Sei minuti. Gira tra i banchi: guarda che cosa chiede l’AI e come rispondono. Dopo 5-6 domande l’AI chiude da sola con un breve bilancio.</p>' },
 
     { titolo: 'Quale è stata più facile?', attivita: FACILE, html: '<p class="att-consegna">Quale modalità è stata più facile?</p>', minuti: 1,
@@ -431,19 +446,11 @@
         '<div class="bx vd"' + f(2) + '><div class="k">La prova vera</div>Spiegarlo a parole tue, senza guardare.</div>', IMG.nuvola),
       note: '<p>Guarda anche i genitori: la riconoscono tutti. Clic 1-2.</p><p>Nota per te: Quattrociocchi usa «epistemia» soprattutto per il giudizio delegato agli LLM; sullo studio la ricerca parla di illusione di fluidità (o di competenza). Per questo qui compaiono tutte e due.</p>' },
 
-    { titolo: 'Quanto eravate sicuri', risultatiDi: 'quanto_capito', minuti: 1,
-      html: '<p class="att-consegna">Dopo il riassunto: quanto hai capito il testo?</p>',
-      note: '<p>Solo se hai fatto le due domande facoltative. Di solito la sicurezza è alta. Passa subito alla risposta.</p>' },
-
-    { titolo: 'E la risposta?', risultatiDi: 'perche_argento', minuti: 1.5,
-      html: '<p class="att-consegna">Perché l’argento fa traboccare più acqua? <span' + f(1) + ' style="color:var(--verde-testo)">Giusta: a parità di peso, occupa più spazio.</span></p>',
-      note: '<p>Clic 1: la risposta giusta. Se c’è scarto tra sicurezza e risposte giuste, è l’esempio dal vivo di epistemia. Se hanno risposto bene, si passa oltre senza commentare: l’esempio dell’interrogazione col vuoto basta.</p>' },
-
     { titolo: 'Facile non vuol dire imparare', minuti: 2,
       html: od('<div class="col2">' +
         '<div><div class="ic-grande">' + IMG.manubrio + '</div><p class="medio">Se in palestra il muletto solleva i pesi al posto tuo…</p>' +
         '<div class="righe"><div class="bx gl"' + f(1) + '>il peso sale,</div><div class="bx"' + f(2) + '>ma i muscoli restano quelli di prima.</div></div></div>' +
-        '<div' + f(3) + '><p class="medio">Il compito non è il prodotto.<br>È <b class="r">l’allenamento</b>.</p>' +
+        '<div' + f(3) + '><div class="ic-grande ic-cervello">' + IMG.cervello + '</div><p class="medio">Il compito non è il prodotto.<br>È <b class="r">l’allenamento</b>.</p>' +
         '<p class="medio">E chi insegna non ha bisogno del vostro riassunto: ne ha già letti mille.</p></div></div>'),
       note: '<p>Clic 1-3. Collega al sondaggio: «Riassumi» era più facile, con «Interrogami» avete pensato voi.</p>' },
 
@@ -468,8 +475,8 @@
         '<div class="prompt">«Spiegami questo concetto in modo semplice, poi chiedimi di rispiegartelo con parole mie.»</div>' +
         '<div class="prompt">«Fammi cinque domande come quelle che farebbe il professore all’interrogazione.»</div>' +
         '<div class="prompt">«Ho risolto l’esercizio così: dove ho sbagliato? Dammi un indizio, non la soluzione.»</div></div>' +
-        '<p class="piccolo">Li trovate sul segnalibro che vi diamo all’uscita.</p>'),
-      note: '<p>Distribuisci i segnalibri.</p>' },
+        ''),
+      note: '<p>Si possono fotografare: restano utili per qualsiasi materia.</p>' },
 
     { titolo: TITOLO, minuti: 1,
       html: od(logo('logo-fine') + '<p class="frase" style="font-size:50px;margin-top:0">L’AI ci sarà sempre.<br>Il liceo deve darvi la capacità di accorgervi<br>quando un testo scritto bene non basta.</p>'),
